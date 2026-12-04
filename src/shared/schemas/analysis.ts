@@ -169,6 +169,7 @@ export const GeminiExtractionResponseSchema = z
   })
   .strict();
 
+export type DomainCategory = z.infer<typeof DomainCategorySchema>;
 export type AnalysisRequest = z.infer<typeof AnalysisRequestSchema>;
 export type AttachmentInput = z.infer<typeof AttachmentInputSchema>;
 export type NormalizedInputMetadata = z.infer<typeof NormalizedInputMetadataSchema>;
