@@ -15,17 +15,14 @@
   - Module Boundaries (`src/`): `domain/`, `application/`, `infrastructure/`, `app/`, `features/`, `shared/`.
 - **Competition Constraints:**
   - Public GitHub repository, **under 10 MB** total size, **exactly one branch (`main`)**, maximum **two submission attempts**, **no submission without explicit user approval**.
-- **Essential Safety, Security, Evidence & Accessibility Rules:**
-  - Evidence statuses: `USER_REPORTED`, `MODEL_INFERENCE`, `VERIFIED`, `CONTRADICTED`, `CONFLICTING`, `UNAVAILABLE`, `NOT_CHECKED`.
-  - No medical diagnosis/prescriptions/dosage changes; human confirmation for consequential actions; `GEMINI_API_KEY` strictly server-side; no fake analytics/progress/sources.
 
 ---
 
 ## 2. Execution Roadmap
 
 - [x] **Stage 1:** Workspace foundation and scaffold (`COMPLETED`)
-- [ ] **Stage 2:** Gemini adapter and strict schemas (`NEXT`)
-- [ ] **Stage 3:** Domain normalization, evidence engine, deterministic risk and safe-action policies
+- [x] **Stage 2:** Gemini adapter and strict schemas (`COMPLETED`)
+- [ ] **Stage 3:** Domain normalization, evidence engine, deterministic risk and safe-action policies (`NEXT`)
 - [ ] **Stage 4:** Multimodal input and processing (text, image, PDF, supported audio)
 - [ ] **Stage 5:** Frontend and user experience
 - [ ] **Stage 6:** External verification integrations where genuinely supported
@@ -36,55 +33,50 @@
 
 ## 3. Live Execution Status
 
-- **Current Stage:** Stage 1 — Workspace foundation and scaffold (Complete; awaiting Stage 2 instruction)
-- **Current Task:** Stage 1 complete and verified.
-- **Overall Status:** `COMPLETED` (Stage 1)
+- **Current Stage:** Stage 2 — Gemini Adapter & Strict Schemas (`COMPLETED`; awaiting Stage 3 instruction)
+- **Current Task:** Stage 2 complete and verified.
+- **Overall Status:** `COMPLETED` (Stage 2)
 - **Skills Registration Status:**
-  - `.agents/skills.json` created with `{"entries": [{"path": "Skills"}]}`.
-  - **Verified:** All 8 audited skills (`nextjs`, `typescript`, `zod`, `tdd`, `vitest`, `playwright`, `security-best-practices`, `web-accessibility`) are actively discovered by Antigravity and appear in the agent `<skills>` context. `Skills/` remains untouched.
-- **Completed Tasks:**
-  - Reinspected workspace, Node (`v26.14.0`), npm (`11.21.3`), and Git (`not found on PATH`).
-  - Created `AGENTS.md`, `SBAE_EXECUTION_STATE.md`, `CHATGPT_HANDOFF.md`, `.agents/skills.json`, `.gitignore`, `.env.example`, `README.md`.
-  - Created `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `vitest.config.ts`, `playwright.config.ts`.
-  - Created modular-monolith scaffold (`src/domain/evidence.ts`, `src/application/ports.ts`, `src/infrastructure/config.ts`, `src/shared/schemas/evidence.ts`, `src/features/overview/MissionOverview.tsx`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`).
-  - Created `tests/setup.ts`, `tests/unit/evidence.smoke.test.ts`, `tests/e2e/home.spec.ts`.
-  - Installed dependencies (`npm.cmd install --no-audit --no-fund`, 465 packages).
-  - Verified `npx.cmd tsc --noEmit`, `npm.cmd run lint`, `npm.cmd test`, and `npm.cmd run build`.
-- **Pending Tasks (Stage 2+):**
-  - Implement server-side `@google/genai` adapter in `src/infrastructure/` and strict Zod schemas in `src/shared/` / `src/domain/`.
-  - Implement deterministic domain normalization, evidence engine, risk scoring, and safe-action policies (Stage 3).
-  - Implement multimodal inputs, UI, external verification adapters, full test/a11y/security/mutation hardening, and release audit (Stages 4–8).
-- **Files Created or Modified:**
-  - Created: `AGENTS.md`, `SBAE_EXECUTION_STATE.md`, `CHATGPT_HANDOFF.md`, `.agents/skills.json`, `.gitignore`, `.env.example`, `README.md`, `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `vitest.config.ts`, `playwright.config.ts`, `next-env.d.ts`, `src/domain/evidence.ts`, `src/application/ports.ts`, `src/infrastructure/config.ts`, `src/shared/schemas/evidence.ts`, `src/features/overview/MissionOverview.tsx`, `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css`, `tests/setup.ts`, `tests/unit/evidence.smoke.test.ts`, `tests/e2e/home.spec.ts`.
-- **Commands Actually Executed & Results:**
-  - `npm.cmd install --no-audit --no-fund` -> exit 0 (465 packages added).
+  - `.agents/skills.json` (`{"entries": [{"path": "Skills"}]}`) active; all 8 skills verified in Antigravity `<skills>`. Documented in `docs/agent-skills-audit.md`.
+- **Completed Tasks (Stage 2):**
+  - Inspected `@google/genai@3.7.0` TypeScript declarations (`GoogleGenAI`, `ApiError`, `GenerateContentConfig`, `Part`).
+  - Created `docs/agent-skills-audit.md`.
+  - Implemented strict Zod v4 schemas (`src/shared/schemas/analysis.ts`, `src/shared/schemas/action-plan.ts`): analysis request, normalized input metadata, Gemini extraction response, entities, claims to verify, ambiguities/missing info, model inferences, draft actions, prompt-injection signals, and final action-plan contract.
+  - Implemented structured error types (`src/shared/errors/gemini-errors.ts`) and secret/PII redacting logger (`src/shared/logging/safe-logger.ts`).
+  - Implemented typed extraction port (`src/application/extraction-port.ts`).
+  - Implemented pure multimodal request builder with prompt-injection delimiting/escaping (`src/infrastructure/gemini/request-builder.ts`).
+  - Implemented server-only Gemini extraction adapter (`src/infrastructure/gemini/gemini-adapter.ts`) with `import 'server-only'`, strict timeout (`AbortController`), bounded retries with exponential backoff + jitter + clamped `Retry-After`, fail-fast on 400/401/403/404/validation/config errors, and Zod `safeParse()` on all model outputs.
+  - Added 16 new mocked unit & contract tests (`tests/contract/gemini-adapter.contract.test.ts` [11 tests], `tests/unit/request-builder-and-security.test.ts` [5 tests]) plus `tests/mocks/server-only.ts`.
+- **Pending Tasks (Stage 3+):**
+  - Stage 3: Deterministic domain normalization, evidence classification engine, risk assessment engine, and safe-action policy (with StrykerJS mutation testing).
+  - Stages 4–8: Multimodal upload/API pipeline, frontend UX, external verification adapters, Playwright + axe-core + security hardening, and release audit.
+- **Files Created or Modified (Stage 2):**
+  - Created: `docs/agent-skills-audit.md`, `src/shared/schemas/analysis.ts`, `src/shared/schemas/action-plan.ts`, `src/shared/errors/gemini-errors.ts`, `src/shared/logging/safe-logger.ts`, `src/application/extraction-port.ts`, `src/infrastructure/gemini/request-builder.ts`, `src/infrastructure/gemini/gemini-adapter.ts`, `tests/mocks/server-only.ts`, `tests/contract/gemini-adapter.contract.test.ts`, `tests/unit/request-builder-and-security.test.ts`.
+  - Modified: `tests/setup.ts`, `vitest.config.ts`, `SBAE_EXECUTION_STATE.md`, `CHATGPT_HANDOFF.md`.
+- **Commands Actually Executed & Results (Stage 2):**
   - `npx.cmd tsc --noEmit` -> exit 0 (0 errors).
   - `npm.cmd run lint` -> exit 0 (0 errors/warnings).
-  - `npm.cmd test` -> exit 0 (`1 passed (1)` file, `3 passed (3)` tests in `2.80s`).
-  - `npm.cmd run build` (`next build --webpack`) -> exit 0 (`/` and `/_not-found` prerendered as static content).
+  - `npm.cmd test` -> exit 0 (`3 passed (3)` files, `19 passed (19)` tests).
+  - `npx.cmd vitest run tests/contract` -> exit 0 (`1 passed (1)` file, `11 passed (11)` tests).
+  - `npm.cmd run build` (`next build --webpack`) -> exit 0 (`/` and `/_not-found` static).
 - **Decisions and Reasons:**
-  - Selected `typescript@^6.0.3` instead of `7.0.2` because `eslint-config-next@16.5.0` requires `typescript >=4.8.4 <6.1.0` and TypeScript 7 (`tsgo`) lacks the JS compiler API needed by `typescript-eslint`.
-  - Configured `build` script to `next build --webpack` because default Turbopack child-process loopback socket (`127.0.0.1:56741`) failed with `connect EACCES` on this Windows environment, and Next.js 16.5.0 disables `turbopackPluginRuntimeStrategy: 'workerThreads'` on Node.js `26.14.0`.
-- **Known Risks and Limitations / Blockers:**
-  - `git` is not installed/accessible on `PATH`; no `.git` repository is initialized yet.
-  - `SBAE_PromptWars_Final_Execution_README_Gemini4_Hydrogen.md` is not physically present in the workspace.
-  - Playwright browser binaries were not downloaded in Stage 1 (per Stage 1 instructions); E2E test `tests/e2e/home.spec.ts` is scaffolded but not executed yet.
-  - `GEMINI_API_KEY` is not configured yet (not required in Stage 1; will be needed in Stage 2 for live Gemini calls).
-- **API-Key & Deployment Status:**
-  - `GEMINI_API_KEY`: Not configured (`.env.example` has blank placeholders only).
-  - Deployment: Not deployed (Vercel deployment is Stage 8, requires user approval).
-- **Required User Input or Approval:**
-  - Explicit go-ahead to begin Stage 2 (and later, Git CLI availability for `git init` on `main`, and `.env.local` `GEMINI_API_KEY` when testing live Gemini calls).
+  - Used `GeminiExtractionResponseSchema` with `.strict()` and `safeParse()` in `parseAndValidateExtractionOutput` rather than trusting SDK JSON output or TypeScript casts.
+  - Separated `buildGeminiExtractionRequest` from `GeminiExtractionAdapter` so multimodal part construction and prompt-injection defenses are unit-tested without network calls.
+  - Added `server-only` alias in `vitest.config.ts` (`tests/mocks/server-only.ts`) so Vitest can test server-only modules while Next.js continues enforcing server-only boundaries at build time.
+- **Known Risks, Limitations & Blockers:**
+  - Live Gemini API execution has not been tested yet (requires user-provided `GEMINI_API_KEY` in `.env.local` when live integration testing is desired).
+  - Git CLI is not installed/accessible on `PATH` (user is creating the GitHub repo manually; do not run Git init/commit/push until user instructs).
+  - Playwright E2E (`tests/e2e/home.spec.ts`) has not been run yet (browser binaries not downloaded).
 - **Exact Next Task:**
-  - **Stage 2:** Design and implement strict Zod schemas (`src/shared/` & `src/domain/`) and the server-side `@google/genai` adapter (`src/infrastructure/`) with timeouts, bounded retries, error redaction, and mocked unit tests.
+  - **Stage 3:** Implement pure deterministic domain normalization, evidence classification engine, risk scoring engine, and safe-action policy in `src/domain/` and `src/application/` with TDD unit tests.
 
 ---
 
 ## 4. Handoff Snapshot
 
-- **Previous account completed:** Full Stage 1 foundation, scaffold, dependency installation, and verification (`tsc`, `lint`, `test`, `build` all passing).
-- **Currently unfinished:** Stage 2–8 implementation; Git initialization (blocked on Git CLI availability); Playwright browser E2E run.
+- **Previous account completed:** Stage 1 (scaffold) and Stage 2 (strict Zod schemas + server-only `@google/genai` adapter + 19 passing tests).
+- **Currently unfinished:** Stages 3–8; manual Git setup by user; live Gemini API test (needs `GEMINI_API_KEY`).
 - **Interrupted command/operation:** None.
-- **Workspace safe state:** Yes (`Skills/` untouched; no secrets committed).
-- **Inspect first:** `AGENTS.md`, `README.md`, `SBAE_EXECUTION_STATE.md`, `CHATGPT_HANDOFF.md`, `package.json`.
-- **Exact next prompt/instruction:** Begin Stage 2 — implement strict Zod schemas and the server-side `@google/genai` adapter with mocked Vitest unit tests.
+- **Workspace safe state:** Yes (`Skills/` untouched; no secrets committed or exposed in client bundle).
+- **Inspect first:** `AGENTS.md`, `README.md`, `SBAE_EXECUTION_STATE.md`, `CHATGPT_HANDOFF.md`, `src/shared/schemas/analysis.ts`, `src/infrastructure/gemini/gemini-adapter.ts`.
+- **Exact next prompt/instruction:** Begin Stage 3 — deterministic domain normalization, evidence engine, risk assessment, and safe-action policies.
