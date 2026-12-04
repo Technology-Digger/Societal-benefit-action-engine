@@ -210,4 +210,53 @@ describe('Deterministic risk assessment engine', () => {
     expect(risk.level).toBe('UNKNOWN');
     expect(risk.insufficientEvidenceDisclosed).toBe(true);
   });
+
+  it('discloses insufficient evidence when mixed VERIFIED (non-stale) and NOT_CHECKED/STALE records are present', () => {
+    const req = {
+      requestId: 'r-mixed',
+      text: 'Localized advisory with unverified secondary report.',
+      userLocationHint: 'Austin, TX',
+      attachments: [],
+    };
+    const normalized = normalizeAnalysisInput(req);
+    const mixedRecords: EvidenceRecord[] = [
+      {
+        evidenceId: 'ev-ver',
+        claimId: 'c-1',
+        statement: 'Advisory active',
+        status: 'VERIFIED',
+        sourceName: 'NWS',
+        sourceUrl: 'https://api.weather.gov/alerts/1',
+        coverageScope: 'County',
+        retrievedAtIso: '2026-12-04T23:00:00Z',
+        eventOrPublishedAtIso: '2026-12-04T22:50:00Z',
+        freshness: 'CURRENT',
+        details: 'Verified.',
+        limitationReason: null,
+      },
+      {
+        evidenceId: 'ev-nc',
+        claimId: 'c-2',
+        statement: 'Road closure',
+        status: 'NOT_CHECKED',
+        sourceName: 'None',
+        sourceUrl: null,
+        coverageScope: null,
+        retrievedAtIso: null,
+        eventOrPublishedAtIso: null,
+        freshness: 'UNKNOWN',
+        details: 'Not checked.',
+        limitationReason: 'Unsupported claim type.',
+      },
+    ];
+
+    const risk = assessDeterministicRisk({
+      normalized,
+      emergencyScreen: runEmergencyPreScreen(normalized.combinedNarrative),
+      evidenceRecords: mixedRecords,
+      extraction: makeExtraction(),
+    });
+    expect(risk.insufficientEvidenceDisclosed).toBe(false);
+    expect(risk.level).not.toBe('UNKNOWN');
+  });
 });

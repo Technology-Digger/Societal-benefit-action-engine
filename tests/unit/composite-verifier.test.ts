@@ -275,4 +275,81 @@ describe('CompositeClaimVerifier & freshness regression tests (Phase 4)', () => 
     expect(res.limitationReason).toContain('budget');
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('returns not_checked without network calls for traffic_condition, civic_infrastructure, and medical_fact claims', async () => {
+    const fetchMock = vi.fn();
+    const verifier = new CompositeClaimVerifier({
+      fetchImpl: fetchMock as typeof fetch,
+      now: () => NOW_MS,
+    });
+
+    for (const claimType of ['traffic_condition', 'civic_infrastructure', 'medical_fact'] as const) {
+      const res = await verifier.verifyClaim(
+        {
+          id: `c-${claimType}`,
+          claim: `Sample ${claimType} claim`,
+          claimType,
+          location: 'Austin, TX',
+          eventTime: '2026-12-04',
+          sourceHint: null,
+        },
+        null,
+      );
+      expect(res.kind).toBe('not_checked');
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('falls back to GDACS and returns verified when NWS returns empty for a US flood claim', async () => {
+    const fetchMock = vi.fn(async (input: string | URL | Request) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      if (url.includes('api.weather.gov')) {
+        return new Response(JSON.stringify({ type: 'FeatureCollection', features: [] }), { status: 200 });
+      }
+      if (url.includes('gdacs.org')) {
+        return new Response(
+          JSON.stringify({
+            type: 'FeatureCollection',
+            features: [
+              {
+                type: 'Feature',
+                properties: {
+                  eventtype: 'FL',
+                  name: 'Flood in Texas',
+                  country: 'United States',
+                  fromdate: new Date(NOW_MS - 3600_000).toISOString(),
+                  todate: new Date(NOW_MS).toISOString(),
+                  iscurrent: true,
+                  alertlevel: 'Orange',
+                  url: { report: 'https://www.gdacs.org/report.aspx?eventid=1' },
+                },
+              },
+            ],
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response('{}', { status: 404 });
+    });
+
+    const verifier = new CompositeClaimVerifier({
+      fetchImpl: fetchMock as typeof fetch,
+      now: () => NOW_MS,
+    });
+
+    const res = await verifier.verifyClaim(
+      {
+        id: 'c-us-flood',
+        claim: 'Flash flood in United States',
+        claimType: 'hazard_alert',
+        location: 'Austin, TX, United States',
+        eventTime: '2026-12-04',
+        sourceHint: null,
+      },
+      'Austin, TX, United States',
+    );
+
+    expect(res.kind).toBe('verified');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

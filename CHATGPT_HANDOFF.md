@@ -28,12 +28,15 @@
   - **Stage 4:** `POST /api/analyze` (`src/app/api/analyze/route.ts` + `src/infrastructure/composition/analyze-handler.ts`) with origin allowlist (403), bounded rate limiter (429), streaming 10 MB body limit (413), magic-byte validation (415), and `docs/security.md`.
   - **Stage 5:** Responsive, accessible frontend (`src/features/{analysis,submission,evidence,actions}/` + `src/shared/validation/client-attachments.ts`) wired to `POST /api/analyze`.
   - **Stage 6B:** External verification adapters (`HttpVerificationClient`, `NwsAlertsVerifier`, `UsgsEarthquakeVerifier`, `GdacsVerifier`, `OpenMeteoContextVerifier`, `CompositeClaimVerifier`) wired into `createDefaultActionPlanService()`, with 26 new unit/adversarial tests.
-- **Current Stage:** Ready for **Stage 7 (Testing, Security & Accessibility Hardening)** (or optional Stage 6C NDMA SACHET).
-- **Test & Build Results (Stage 6B):**
+  - **Stage 7:** Expanded Playwright E2E suite (`tests/e2e/home.spec.ts`, 6/6 passing on Chromium), configured StrykerJS (`stryker.config.mjs`) across 5 safety-critical files (Phase 5 baseline: 928 mutants, 462 killed / 49.78% total / 53.53% covered), and added 5 targeted unit tests (`npm.cmd test`: 19/19 files, 149/149 tests passing).
+- **Current Stage:** Ready for **Stage 8 (Release Audit, Deployment Verification & Submission Preparation)** after owner approval.
+- **Test & Build Results (Stage 7):**
   - `npx.cmd tsc --noEmit`: PASS (0 errors).
   - `npm.cmd run lint`: PASS (0 errors/warnings).
-  - `npm.cmd test`: PASS (`19 passed (19)` files, `144 passed (144)` tests).
+  - `npm.cmd test`: PASS (`19 passed (19)` files, `149 passed (149)` tests).
+  - `npx.cmd playwright test --reporter=list`: PASS (`6 passed (6.2s)`).
   - `npm.cmd run build` (`next build --webpack`): PASS.
+  - Live Gemini smoke test: `NOT RUN — requires secure runtime API-key configuration`.
 - **Known Blockers & Limitations:**
   - **Distributed rate limiting:** `InMemoryRateLimiter` is process-local, does not coordinate limits across multiple serverless instances, and is insufficient as the sole rate limiter for multi-instance production (a shared/distributed rate-limiting solution is required).
   - **Attachment security:** Magic-byte validation checks file-format consistency only and does not establish that an attachment is malware-free or safe to parse; additional production controls (malware scanning where appropriate, parser isolation, resource limits) are still required.

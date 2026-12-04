@@ -139,4 +139,49 @@ describe('Deterministic safe-action policy engine', () => {
     expect(res.actions.find((a) => a.actionId === 'act-blocked-haz-alt')?.authorization).toBe('BLOCKED_UNSAFE');
     expect(res.actions.find((a) => a.actionId === 'act-conseq-email')?.authorization).toBe('REQUIRES_CONFIRMATION');
   });
+
+  it('requires human confirmation when evidence is NOT_CHECKED, UNAVAILABLE, or CONFLICTING, while keeping BLOCKED_UNSAFE blocked', () => {
+    const emg = runEmergencyPreScreen('Routine municipal inquiry', null);
+    const makeRecord = (status: EvidenceRecord['status']): EvidenceRecord[] => [
+      {
+        evidenceId: `ev-${status.toLowerCase()}`,
+        claimId: 'c-1',
+        statement: 'Sample claim',
+        status,
+        sourceName: 'Test Source',
+        sourceUrl: null,
+        coverageScope: 'Test',
+        retrievedAtIso: null,
+        eventOrPublishedAtIso: null,
+        freshness: 'UNKNOWN',
+        details: 'Test details',
+        limitationReason: 'Test limitation',
+      },
+    ];
+
+    const drafts: DraftAction[] = [
+      {
+        id: 'd-action',
+        title: 'Submit municipal 311 report',
+        rationale: 'Send form to city public works department.',
+        priority: 'HIGH',
+        requiresHumanConfirmation: false,
+      },
+      {
+        id: 'd-blocked',
+        title: 'Prescribe amoxicillin 500mg',
+        rationale: 'Antibiotic.',
+        priority: 'LOW',
+        requiresHumanConfirmation: false,
+      },
+    ];
+
+    for (const status of ['NOT_CHECKED', 'UNAVAILABLE', 'CONFLICTING'] as const) {
+      const res = evaluateSafeActions(drafts, emg, makeRecord(status));
+      const action = res.actions.find((a) => a.actionId === 'act-d-action');
+      expect(action?.authorization).toBe('REQUIRES_CONFIRMATION');
+      expect(action?.requiresHumanConfirmation).toBe(true);
+      expect(res.blockedDraftCount).toBe(1);
+    }
+  });
 });

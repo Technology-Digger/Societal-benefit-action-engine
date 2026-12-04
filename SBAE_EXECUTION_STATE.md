@@ -26,16 +26,16 @@
 - [x] **Stage 4:** Multimodal input validation and server-side `POST /api/analyze` (`COMPLETED`)
 - [x] **Stage 5:** Frontend and user experience (`COMPLETED`)
 - [x] **Stage 6:** External verification integrations where genuinely supported (`Stage 6A + 6B COMPLETED`; SACHET deferred to 6C)
-- [ ] **Stage 7:** Testing, security and accessibility hardening (`NEXT`)
-- [ ] **Stage 8:** Release audit, deployment verification and submission preparation
+- [x] **Stage 7:** Testing, security and accessibility hardening (`COMPLETED`)
+- [ ] **Stage 8:** Release audit, deployment verification and submission preparation (`NEXT`)
 
 ---
 
 ## 3. Live Execution Status
 
-- **Current Stage:** Stage 5 — Accessible Frontend & User Experience (`COMPLETED`; awaiting Stage 6 instruction)
-- **Current Task:** Stage 5 complete and verified.
-- **Overall Status:** `COMPLETED` (Stage 5)
+- **Current Stage:** Stage 7 — Testing, Security & Accessibility Hardening (`COMPLETED`; awaiting Stage 8 instruction)
+- **Current Task:** Stage 7 Phase 6 reconciliation and handoff complete.
+- **Overall Status:** `COMPLETED` (Stage 7)
 - **Completed Tasks (Stage 5):**
   - Implemented client-side attachment UX validator (`src/shared/validation/client-attachments.ts`) matching Stage 4 supported formats/limits.
   - Implemented `POST /api/analyze` client service (`src/features/analysis/api-client.ts`) using JSON for text-only and multipart `FormData` (without manual `Content-Type` boundary) for uploads, `EvaluatedActionPlanSchema` validation, `AbortController` cancellation, and explicit HTTP 400/403/413/415/429/5xx handling.
@@ -66,9 +66,9 @@
 
 ## 4. Handoff Snapshot
 
-- **Previous account completed:** Stages 1–5 (118/118 tests passing, `axe-core` 0 violations, `tsc`, `lint`, `build` green).
-- **Currently unfinished:** Stages 6–8; manual Git setup by user; live Gemini key testing.
+- **Previous account completed:** Stages 1–7 (`npm.cmd test`: 19/19 files, 149/149 tests; Playwright E2E: 6/6; `axe-core` component check: 0 violations; StrykerJS Phase 5 baseline: 49.78% total / 53.53% covered across 928 mutants; `tsc`, `lint`, `build` green).
+- **Currently unfinished:** Stage 8 (release audit, deployment verification, and submission preparation); live Gemini smoke test (`NOT RUN — requires secure runtime API-key configuration`); Git CLI not on `PATH` (`.git` directory present).
 - **Interrupted command/operation:** None.
-- **Workspace safe state:** Yes (`Skills/` untouched; no secrets committed).
-- **Inspect first:** `AGENTS.md`, `README.md`, `SBAE_EXECUTION_STATE.md`, `CHATGPT_HANDOFF.md`, `src/features/analysis/AnalysisWorkspace.tsx`.
-- **Exact next prompt/instruction:** Begin Stage 6 — External Verification Integrations.
+- **Workspace safe state:** Yes (`Skills/` untouched; no secrets committed; workspace source+docs+tests size ~1.99 MB excluding `node_modules`/`.next`).
+- **Inspect first:** `AGENTS.md`, `README.md`, `SBAE_EXECUTION_STATE.md`, `CHATGPT_HANDOFF.md`, `docs/testing.md`, `stryker.config.mjs`.
+- **Exact next prompt/instruction:** Begin Stage 8 — Release Audit, Deployment Verification & Submission Preparation (after owner review).

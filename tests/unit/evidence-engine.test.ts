@@ -175,4 +175,25 @@ describe('Claim and evidence engine', () => {
     expect(farFuture.status).toBe('UNAVAILABLE');
     expect(farFuture.limitationReason).toContain('future');
   });
+
+  it('never treats missing or invalid timestamps as CURRENT or VERIFIED', () => {
+    for (const badTimestamp of [null, 'not-a-valid-iso-date']) {
+      const rec = mapVerificationOutcomeToRecord(
+        SAMPLE_CLAIM,
+        {
+          kind: 'verified',
+          sourceName: 'NWS',
+          sourceUrl: 'https://api.weather.gov/alerts/bad-ts',
+          coverageScope: 'County',
+          retrievedAtIso: '2026-12-04T23:00:00Z',
+          eventOrPublishedAtIso: badTimestamp,
+          details: 'Missing or invalid timestamp.',
+          limitationReason: null,
+        },
+        NOW,
+      );
+      expect(rec.freshness).toBe('UNKNOWN');
+      expect(rec.freshness).not.toBe('CURRENT');
+    }
+  });
 });
