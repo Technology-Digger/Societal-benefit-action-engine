@@ -12,3 +12,7 @@
    - Verifies declared MIME and file extension match the detected signature. **Limitation:** Magic-byte validation confirms header structure only; it does not prove a file is harmless.
 6. **Limits (`src/shared/validation/limits.ts`):** Max `5` attachments, `6 MB` per attachment, `20,000` chars text/transcript, `255` char filename, `200` char location hint, `16` multipart fields.
 7. **Privacy & Secrets:** `GEMINI_API_KEY` is server-only; logs emit only `requestId`, outcome, error code, and measured `durationMs`. No uploads or narratives are persisted.
+
+## 2. Known Security & Deployment Limitations
+- **Distributed rate limiting:** `InMemoryRateLimiter` is process-local and does not coordinate limits across multiple serverless instances. It is insufficient as the sole rate limiter for multi-instance production deployments; a shared/distributed rate-limiting solution is required for that deployment model.
+- **Attachment security:** Magic-byte validation checks file-format consistency only and does not establish that an attachment is malware-free or safe to parse. Additional production controls—including malware scanning where appropriate, parser isolation, and resource limits—are still required.

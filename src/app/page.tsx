@@ -1,9 +1,9 @@
-import { MissionOverview } from '@/features/overview/MissionOverview';
+import { AnalysisWorkspace } from '@/features/analysis/AnalysisWorkspace';
 
 export default function HomePage() {
   return (
     <main id="main-content" className="min-h-screen">
-      <MissionOverview />
+      <AnalysisWorkspace />
     </main>
   );
 }
