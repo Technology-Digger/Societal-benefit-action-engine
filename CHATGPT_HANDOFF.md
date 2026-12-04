@@ -26,13 +26,13 @@
   - **Stage 2:** Strict Zod schemas, safe errors/redacting logger, multimodal request builder, server-only `@google/genai` adapter.
   - **Stage 3 & 3.1:** Pure deterministic domain normalization, emergency pre-screen, 7-status evidence engine, risk engine, safe-action policy, `ActionPlanService` with emergency degraded fallback.
   - **Stage 4:** `POST /api/analyze` (`src/app/api/analyze/route.ts` + `src/infrastructure/composition/analyze-handler.ts`) with origin allowlist (403), bounded rate limiter (429), streaming 10 MB body limit (413), magic-byte validation (415), and `docs/security.md`.
-  - **Stage 5:** Responsive, accessible frontend (`src/features/{analysis,submission,evidence,actions}/` + `src/shared/validation/client-attachments.ts`) wired to `POST /api/analyze` with emergency banner, 5-level risk summary, 7-status evidence breakdown, non-executing confirmation gates, and `axe-core` test coverage.
-- **Current Stage:** Ready for **Stage 6 (External Verification Integrations)**.
-- **Test & Build Results (Stage 5):**
+  - **Stage 5:** Responsive, accessible frontend (`src/features/{analysis,submission,evidence,actions}/` + `src/shared/validation/client-attachments.ts`) wired to `POST /api/analyze`.
+  - **Stage 6B:** External verification adapters (`HttpVerificationClient`, `NwsAlertsVerifier`, `UsgsEarthquakeVerifier`, `GdacsVerifier`, `OpenMeteoContextVerifier`, `CompositeClaimVerifier`) wired into `createDefaultActionPlanService()`, with 26 new unit/adversarial tests.
+- **Current Stage:** Ready for **Stage 7 (Testing, Security & Accessibility Hardening)** (or optional Stage 6C NDMA SACHET).
+- **Test & Build Results (Stage 6B):**
   - `npx.cmd tsc --noEmit`: PASS (0 errors).
   - `npm.cmd run lint`: PASS (0 errors/warnings).
-  - `npm.cmd test`: PASS (`15 passed (15)` files, `118 passed (118)` tests).
-  - Frontend + `axe-core` tests: PASS (`3 passed (3)` files, `29 passed (29)` tests, 0 `axe-core` violations).
+  - `npm.cmd test`: PASS (`19 passed (19)` files, `144 passed (144)` tests).
   - `npm.cmd run build` (`next build --webpack`): PASS.
 - **Known Blockers & Limitations:**
   - **Distributed rate limiting:** `InMemoryRateLimiter` is process-local, does not coordinate limits across multiple serverless instances, and is insufficient as the sole rate limiter for multi-instance production (a shared/distributed rate-limiting solution is required).

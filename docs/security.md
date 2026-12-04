@@ -15,4 +15,16 @@
 
 ## 2. Known Security & Deployment Limitations
 - **Distributed rate limiting:** `InMemoryRateLimiter` is process-local and does not coordinate limits across multiple serverless instances. It is insufficient as the sole rate limiter for multi-instance production deployments; a shared/distributed rate-limiting solution is required for that deployment model.
+- **Process-local verification caches:** `CompositeClaimVerifier.dedupeMap` and `NwsAlertsVerifier`'s 30-second cooldown cache are process-local and do not coordinate across serverless instances.
 - **Attachment security:** Magic-byte validation checks file-format consistency only and does not establish that an attachment is malware-free or safe to parse. Additional production controls—including malware scanning where appropriate, parser isolation, and resource limits—are still required.
+
+## 3. External Verification Security & Evidence Boundaries (Stage 6B)
+- **Strict URL & SSRF Controls (`src/infrastructure/verifiers/http-client.ts`):** HTTPS only, exact hostname allowlist (`api.weather.gov`, `earthquake.usgs.gov`, `www.gdacs.org`, `api.open-meteo.com`, `geocoding-api.open-meteo.com`), port `443`/default only, no embedded credentials, and `redirect: 'error'` so redirects cannot bypass the allowlist. Never fetches URLs from Gemini output, `sourceHint`, or user input.
+- **Timeouts, Size & Retry Budgets:** `4,000 ms` per-request `AbortController` timeout, `8,000 ms` overall verification budget, `512 KB` streaming response byte cap (reader cancelled immediately if exceeded), Zod `.safeParse()` validation on all external JSON, and `Retry-After` respected only within remaining budget.
+- **Provider Scope & Honesty:**
+  - **NWS (`api.weather.gov`):** US states/territories only; requires `status === 'Actual'`, `effective <= now`, and explicit unexpired `expires`. Empty results return `UNAVAILABLE` (`empty`), never `CONTRADICTED`.
+  - **USGS (`earthquake.usgs.gov`):** Global seismic occurrence only (recent & historical when explicit ISO date/time is given); does not verify building damage or casualties.
+  - **GDACS (`www.gdacs.org`):** Global macro-disasters (`EQ`, `TC`, `FL`, `VO`, `WF`, `DR`) using returned event validity (`iscurrent`, `todate`); does not verify street-level local impact.
+  - **Open-Meteo:** Supporting model-derived weather context only; **never** returns `VERIFIED` for emergencies or flooding.
+  - **Unsupported Categories:** `traffic_condition`, `civic_infrastructure`, `medical_fact`, and non-US local alerts remain `NOT_CHECKED` or `UNAVAILABLE` (`unsupported_region`).
+- **Server-Only & Privacy:** All verifier modules declare `import 'server-only';` and never forward raw medical notes or PII. External text is treated as untrusted data.

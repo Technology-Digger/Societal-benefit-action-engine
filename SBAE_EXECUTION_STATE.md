@@ -25,8 +25,8 @@
 - [x] **Stage 3:** Domain normalization, evidence engine, deterministic risk and safe-action policies + Stage 3.1 safety patch (`COMPLETED`)
 - [x] **Stage 4:** Multimodal input validation and server-side `POST /api/analyze` (`COMPLETED`)
 - [x] **Stage 5:** Frontend and user experience (`COMPLETED`)
-- [ ] **Stage 6:** External verification integrations where genuinely supported (`NEXT`)
-- [ ] **Stage 7:** Testing, security and accessibility hardening
+- [x] **Stage 6:** External verification integrations where genuinely supported (`Stage 6A + 6B COMPLETED`; SACHET deferred to 6C)
+- [ ] **Stage 7:** Testing, security and accessibility hardening (`NEXT`)
 - [ ] **Stage 8:** Release audit, deployment verification and submission preparation
 
 ---

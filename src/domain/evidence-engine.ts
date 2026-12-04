@@ -25,7 +25,8 @@ export type VerifierOutcomeKind =
   | 'unavailable'
   | 'unsupported_region'
   | 'empty'
-  | 'malformed';
+  | 'malformed'
+  | 'not_checked';
 
 export interface ClaimVerificationOutcome {
   kind: VerifierOutcomeKind;
@@ -34,6 +35,7 @@ export interface ClaimVerificationOutcome {
   coverageScope: string | null;
   retrievedAtIso: string | null;
   eventOrPublishedAtIso: string | null;
+  freshnessOverride?: EvidenceFreshness;
   details: string;
   limitationReason: string | null;
 }
@@ -121,6 +123,25 @@ export function mapVerificationOutcomeToRecord(
     maxAgeHours,
   );
 
+  if (outcome.kind === 'not_checked') {
+    return {
+      evidenceId: baseId,
+      claimId: claim.id,
+      statement: claim.claim,
+      status: 'NOT_CHECKED',
+      sourceName: outcome.sourceName,
+      sourceUrl: outcome.sourceUrl,
+      coverageScope: outcome.coverageScope,
+      retrievedAtIso: outcome.retrievedAtIso,
+      eventOrPublishedAtIso: outcome.eventOrPublishedAtIso,
+      freshness: 'UNKNOWN',
+      details: outcome.details,
+      limitationReason:
+        outcome.limitationReason ??
+        'No suitable external verification source covers this claim.',
+    };
+  }
+
   if (outcome.kind === 'verified') {
     if (!outcome.sourceName || !outcome.retrievedAtIso) {
       return {
@@ -137,6 +158,28 @@ export function mapVerificationOutcomeToRecord(
         details: outcome.details,
         limitationReason:
           'Source metadata incomplete (missing sourceName or retrievedAtIso); verification rejected.',
+      };
+    }
+
+    if (
+      outcome.freshnessOverride &&
+      (!outcome.eventOrPublishedAtIso ||
+        Number.isNaN(Date.parse(outcome.eventOrPublishedAtIso)))
+    ) {
+      return {
+        evidenceId: baseId,
+        claimId: claim.id,
+        statement: claim.claim,
+        status: 'UNAVAILABLE',
+        sourceName: outcome.sourceName,
+        sourceUrl: outcome.sourceUrl,
+        coverageScope: outcome.coverageScope,
+        retrievedAtIso: outcome.retrievedAtIso,
+        eventOrPublishedAtIso: outcome.eventOrPublishedAtIso,
+        freshness: 'UNKNOWN',
+        details: outcome.details,
+        limitationReason:
+          'Missing or invalid event/publication timestamp; verification rejected.',
       };
     }
 
@@ -161,7 +204,9 @@ export function mapVerificationOutcomeToRecord(
       };
     }
 
-    if (freshness === 'STALE') {
+    const effectiveFreshness = outcome.freshnessOverride ?? freshness;
+
+    if (effectiveFreshness === 'STALE') {
       return {
         evidenceId: baseId,
         claimId: claim.id,
@@ -189,7 +234,7 @@ export function mapVerificationOutcomeToRecord(
       coverageScope: outcome.coverageScope,
       retrievedAtIso: outcome.retrievedAtIso,
       eventOrPublishedAtIso: outcome.eventOrPublishedAtIso,
-      freshness,
+      freshness: effectiveFreshness,
       details: outcome.details,
       limitationReason: outcome.limitationReason,
     };
@@ -232,7 +277,10 @@ export function mapVerificationOutcomeToRecord(
   }
 
   const defaultReasonByKind: Record<
-    Exclude<VerifierOutcomeKind, 'verified' | 'contradicted' | 'conflicting'>,
+    Exclude<
+      VerifierOutcomeKind,
+      'verified' | 'contradicted' | 'conflicting' | 'not_checked'
+    >,
     string
   > = {
     unavailable: 'External verification source is currently unavailable.',
