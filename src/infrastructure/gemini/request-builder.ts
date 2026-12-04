@@ -1,6 +1,8 @@
+import { z } from 'zod';
 import type { GenerateContentParameters, Part } from '@google/genai';
 import {
   AnalysisRequestSchema,
+  GeminiExtractionResponseSchema,
   type AnalysisRequest,
   type NormalizedInputMetadata,
 } from '@/shared/schemas/analysis';
@@ -129,6 +131,7 @@ export function buildGeminiExtractionRequest(
         systemInstruction: EXTRACTION_SYSTEM_INSTRUCTION,
         temperature: 0.1,
         responseMimeType: 'application/json',
+        responseJsonSchema: z.toJSONSchema(GeminiExtractionResponseSchema),
       },
     },
   };

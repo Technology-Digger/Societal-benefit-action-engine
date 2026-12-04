@@ -146,4 +146,42 @@ describe('Multimodal request builder, prompt security & log redaction', () => {
     expect(messages[0]).toContain('[REDACTED]');
     expect(messages[0]).toContain('req-1');
   });
+
+  it('14. configures responseJsonSchema matching GeminiExtractionResponseSchema alongside temperature and JSON MIME type', () => {
+    const built = buildGeminiExtractionRequest({
+      requestId: 'req-schema-1',
+      text: 'Flash flood warning near Oak Street.',
+    });
+
+    expect(built.params.config?.temperature).toBe(0.1);
+    expect(built.params.config?.responseMimeType).toBe('application/json');
+
+    const schema = built.params.config?.responseJsonSchema as Record<string, unknown>;
+    expect(schema).toBeDefined();
+    expect(schema.type).toBe('object');
+    expect(schema.required).toEqual(
+      expect.arrayContaining([
+        'detectedDomains',
+        'primaryIntent',
+        'situationSummary',
+        'entities',
+        'claimsToVerify',
+        'ambiguitiesAndMissingInfo',
+        'modelInferences',
+        'draftActions',
+        'promptInjectionSignals',
+      ]),
+    );
+
+    const props = schema.properties as Record<string, Record<string, unknown>>;
+    const detectedDomainsItems = props.detectedDomains?.items as Record<string, unknown>;
+    expect(detectedDomainsItems?.enum).toEqual(
+      expect.arrayContaining(['weather_hazard', 'medical', 'traffic_incident']),
+    );
+
+    const draftActionsItems = props.draftActions?.items as Record<string, unknown>;
+    expect(draftActionsItems?.required).toEqual(
+      expect.arrayContaining(['id', 'title', 'rationale', 'priority']),
+    );
+  });
 });

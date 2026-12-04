@@ -344,4 +344,65 @@ describe('GeminiExtractionAdapter contract tests (mocked)', () => {
     expect(combined).not.toContain('john.doe@example.com');
     expect(combined).not.toContain('555-123-4567');
   });
+
+  it('12. rejects missing required fields, invalid enums, empty responses, and malformed JSON with sanitized validationIssuePaths', async () => {
+    const logged: string[] = [];
+    const customLogger = {
+      info: (event: string, meta?: Record<string, unknown>) =>
+        logged.push(JSON.stringify({ event, meta })),
+      warn: (event: string, meta?: Record<string, unknown>) =>
+        logged.push(JSON.stringify({ event, meta })),
+      error: (event: string, meta?: Record<string, unknown>) =>
+        logged.push(JSON.stringify({ event, meta })),
+    };
+
+    const cases = [
+      '', // empty
+      '{"detectedDomains": ["weather_hazard"', // truncated JSON
+      JSON.stringify({ detectedDomains: ['weather_hazard'] }), // missing required fields
+      JSON.stringify({
+        detectedDomains: ['not_a_real_domain'],
+        primaryIntent: 'Check',
+        situationSummary: 'Summary',
+        entities: {
+          locations: [],
+          datesAndTimes: [],
+          peopleOrGroupsAtRisk: [],
+          symptoms: [],
+          medications: [],
+          hazards: [],
+          organizations: [],
+          deadlines: [],
+        },
+        claimsToVerify: [],
+        ambiguitiesAndMissingInfo: [],
+        modelInferences: [],
+        draftActions: [],
+        promptInjectionSignals: { detected: false, notes: [] },
+      }), // invalid enum
+    ];
+
+    for (const raw of cases) {
+      const adapter = new GeminiExtractionAdapter({
+        apiKey: 'AIzaTestKey',
+        logger: customLogger,
+        clientFactory: () => ({
+          models: {
+            generateContent: vi.fn().mockResolvedValue({ text: raw }),
+          },
+        }),
+      });
+
+      await expect(
+        adapter.extractStructuredSignals(VALID_REQUEST),
+      ).rejects.toMatchObject({
+        category: 'VALIDATION_ERROR',
+        retryable: false,
+      });
+    }
+
+    const combined = logged.join('\n');
+    expect(combined).toContain('validationIssuePaths');
+    expect(combined).not.toContain('not_a_real_domain');
+  });
 });

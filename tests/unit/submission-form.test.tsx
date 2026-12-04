@@ -95,4 +95,39 @@ describe('SituationSubmissionForm', () => {
     const submitBtn = screen.getByRole('button', { name: /analyzing submission/i });
     expect(submitBtn).toBeDisabled();
   });
+
+  it('populates form fields from one-click sample scenarios without auto-submitting', () => {
+    const onSubmit = vi.fn();
+    render(<SituationSubmissionForm isSubmitting={false} onSubmit={onSubmit} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Flash Flood Warning' }));
+    expect(
+      (screen.getByLabelText(/situation description/i) as HTMLTextAreaElement).value,
+    ).toContain('floodwater');
+    expect(
+      (screen.getByLabelText(/location hint/i) as HTMLInputElement).value,
+    ).toBe('Austin, TX, United States');
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Medical Emergency' }));
+    expect(
+      (screen.getByLabelText(/situation description/i) as HTMLTextAreaElement).value,
+    ).toContain('chest pain');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unverified Civic Hazard' }));
+    expect(
+      (screen.getByLabelText(/situation description/i) as HTMLTextAreaElement).value,
+    ).toContain('downed utility line');
+  });
+
+  it('handles unsupported browser Web Speech API gracefully when clicking Start voice input', () => {
+    const onSubmit = vi.fn();
+    render(<SituationSubmissionForm isSubmitting={false} onSubmit={onSubmit} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /start voice input/i }));
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /not supported in this browser/i,
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

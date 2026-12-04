@@ -172,6 +172,8 @@ test.describe('SBAE Home & Analysis Workspace E2E (Mocked API)', () => {
     await situationInput.focus();
     await expect(situationInput).toBeFocused();
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Start voice input' })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(transcriptInput).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(locationInput).toBeFocused();

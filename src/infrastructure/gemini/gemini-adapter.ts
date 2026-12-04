@@ -345,6 +345,13 @@ export class GeminiExtractionAdapter implements ExtractionPort {
           statusCode: normalized.statusCode,
           retryable: normalized.retryable,
           attempt: attempt + 1,
+          ...(normalized.issues && normalized.issues.length > 0
+            ? {
+                validationIssuePaths: normalized.issues.map(
+                  (issue) => issue.split(':')[0] || 'root',
+                ),
+              }
+            : {}),
         });
 
         if (!normalized.retryable || attempt >= this.maxRetries) {
