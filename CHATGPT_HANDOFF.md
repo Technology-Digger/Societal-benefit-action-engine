@@ -19,28 +19,25 @@
 ## 3. Locked Technical Architecture
 - **Pattern:** Modular Monolith using Next.js App Router (`16.5.0`) + server-side API routes; primary deployment target is **Vercel**.
 - **Stack:** Next.js (`16.5.0`), React (`19.3.1`), TypeScript (`6.0.3`, `strict: true`), Tailwind CSS (`4.3.5`), Zod (`4.6.7`), official `@google/genai` (`3.7.0`), Vitest (`5.1.2`), React Testing Library (`16.3.3`), Playwright (`1.65.2`), `axe-core` (`4.14.1`), StrykerJS (planned for Stage 7).
-- **Module Boundaries (`src/`):** `domain/`, `application/`, `infrastructure/`, `app/`, `features/`, `shared/`.
 
 ## 4. Stage Progress & Important Results
 - **Completed Stages:**
   - **Stage 1:** Foundation, scaffold, skill discovery (`.agents/skills.json`), continuity files.
   - **Stage 2:** Strict Zod schemas, safe errors/redacting logger, multimodal request builder, server-only `@google/genai` adapter.
-  - **Stage 3:** Pure deterministic domain normalization (`src/domain/normalization.ts`), emergency pre-screen (`src/domain/emergency-prescreen.ts`), claim/evidence engine (`src/domain/evidence-engine.ts`), deterministic risk engine (`src/domain/risk-engine.ts`), safe-action policy (`src/domain/safe-action-policy.ts`), `ActionPlanService` (`src/application/action-plan-service.ts`), `EvaluatedActionPlanSchema` (`src/shared/schemas/evaluated-action-plan.ts`), and project skill `.agents/skills/sbae-domain-safety/SKILL.md`.
-- **Current Stage:** Ready for **Stage 4 (Multimodal Input & Server API Processing)**.
-- **Test & Build Results (Stage 3.1 Safety Patch):**
+  - **Stage 3 & 3.1:** Pure deterministic domain normalization, emergency pre-screen (`matchAll`, clause-bounded negation), 7-status evidence engine (future-timestamp guard), risk engine (`UNKNOWN` for unverified-only claims), safe-action policy, `ActionPlanService` with emergency degraded fallback.
+  - **Stage 4:** `POST /api/analyze` (`src/app/api/analyze/route.ts` + `src/infrastructure/composition/analyze-handler.ts`) with `ALLOWED_ORIGINS` origin check (403), bounded process-local `InMemoryRateLimiter` (429 + `Retry-After`), streaming `10 MB` body limit (413), magic-byte file signature validation (JPEG, PNG, WEBP, PDF, WAV, MP3/MPEG, OGG, WEBM), and `docs/security.md`.
+- **Current Stage:** Ready for **Stage 5 (Frontend & User Experience)**.
+- **Test & Build Results (Stage 4):**
   - `npx.cmd tsc --noEmit`: PASS (0 errors).
   - `npm.cmd run lint`: PASS (0 errors/warnings).
-  - `npm.cmd test`: PASS (`9 passed (9)` files, `64 passed (64)` tests).
-  - Domain/policy tests independently: PASS (`6 passed (6)` files, `45 passed (45)` tests).
-  - Gemini contract tests: PASS (`1 passed (1)` file, `11 passed (11)` tests).
-  - `npm.cmd run build` (`next build --webpack`): PASS (`/` and `/_not-found` static).
-- **Known Blockers & Outstanding Work:**
+  - `npm.cmd test`: PASS (`12 passed (12)` files, `89 passed (89)` tests).
+  - `npm.cmd run build` (`next build --webpack`): PASS (including `/api/analyze` dynamic route).
+- **Known Blockers & Limitations:**
+  - `InMemoryRateLimiter` is process-local (not distributed across serverless instances).
   - Git CLI not yet installed/connected (user handling manual GitHub setup).
-  - No external verification adapters wired yet (Stage 6); claims remain `NOT_CHECKED` honestly.
   - Live Gemini calls require `GEMINI_API_KEY` in `.env.local`.
-  - Stages 4–8 remaining.
 
 ## 5. Exact Next Steps for Next ChatGPT Assistant
-1. Review the Stage 3 completion report and `SBAE_EXECUTION_STATE.md`.
-2. Prepare the **Stage 4** prompt for Gemini 4 Hydrogen in Antigravity:
-   - Implement multimodal input normalization & magic-byte file signature validation (PNG, JPEG, WEBP, PDF, WAV/MP3/OGG/WEBM), payload size enforcement, and server-side `/api/analyze` Next.js Route Handler with origin checks, rate limiting, and `ActionPlanService` composition.
+1. Review the Stage 4 completion report and `SBAE_EXECUTION_STATE.md`.
+2. Prepare the **Stage 5** prompt for Gemini 4 Hydrogen in Antigravity:
+   - Build accessible, semantic, responsive UI components in `src/features/` wired to `POST /api/analyze` (text, editable transcript, file upload, location hint, honest submission/error states, emergency escalation banner, 7-status evidence breakdown, risk explanation, and human-confirmation gates for `REQUIRES_CONFIRMATION` actions).

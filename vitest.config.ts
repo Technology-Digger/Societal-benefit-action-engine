@@ -16,6 +16,7 @@ export default defineConfig({
     include: [
       'tests/unit/**/*.test.{ts,tsx}',
       'tests/contract/**/*.test.{ts,tsx}',
+      'tests/integration/**/*.test.{ts,tsx}',
       'src/**/*.test.{ts,tsx}',
     ],
     exclude: ['tests/e2e/**', 'node_modules/**', '.next/**'],
