@@ -314,47 +314,48 @@ export async function evaluateClaimsEvidence(
   verifier?: ClaimVerifierPort,
   now: Date = new Date(),
 ): Promise<EvidenceRecord[]> {
-  const records: EvidenceRecord[] = [];
+  const claimRecords = await Promise.all(
+    claims.map(async (claim): Promise<EvidenceRecord> => {
+      if (!verifier) {
+        return {
+          evidenceId: `ev-claim-${claim.id}`,
+          claimId: claim.id,
+          statement: claim.claim,
+          status: 'NOT_CHECKED',
+          sourceName: null,
+          sourceUrl: null,
+          coverageScope: null,
+          retrievedAtIso: null,
+          eventOrPublishedAtIso: null,
+          freshness: 'UNKNOWN',
+          details: 'Claim extracted for verification; no external check executed.',
+          limitationReason: 'External verification adapter not executed.',
+        };
+      }
 
-  for (const claim of claims) {
-    if (!verifier) {
-      records.push({
-        evidenceId: `ev-claim-${claim.id}`,
-        claimId: claim.id,
-        statement: claim.claim,
-        status: 'NOT_CHECKED',
-        sourceName: null,
-        sourceUrl: null,
-        coverageScope: null,
-        retrievedAtIso: null,
-        eventOrPublishedAtIso: null,
-        freshness: 'UNKNOWN',
-        details: 'Claim extracted for verification; no external check executed.',
-        limitationReason: 'External verification adapter not executed.',
-      });
-      continue;
-    }
+      try {
+        const outcome = await verifier.verifyClaim(claim, locationHint);
+        return mapVerificationOutcomeToRecord(claim, outcome, now);
+      } catch {
+        return {
+          evidenceId: `ev-claim-${claim.id}`,
+          claimId: claim.id,
+          statement: claim.claim,
+          status: 'UNAVAILABLE',
+          sourceName: null,
+          sourceUrl: null,
+          coverageScope: null,
+          retrievedAtIso: null,
+          eventOrPublishedAtIso: null,
+          freshness: 'UNKNOWN',
+          details: 'External verification failed due to provider error.',
+          limitationReason: 'Verification provider threw an unexpected error.',
+        };
+      }
+    }),
+  );
 
-    try {
-      const outcome = await verifier.verifyClaim(claim, locationHint);
-      records.push(mapVerificationOutcomeToRecord(claim, outcome, now));
-    } catch {
-      records.push({
-        evidenceId: `ev-claim-${claim.id}`,
-        claimId: claim.id,
-        statement: claim.claim,
-        status: 'UNAVAILABLE',
-        sourceName: null,
-        sourceUrl: null,
-        coverageScope: null,
-        retrievedAtIso: null,
-        eventOrPublishedAtIso: null,
-        freshness: 'UNKNOWN',
-        details: 'External verification failed due to provider error.',
-        limitationReason: 'Verification provider threw an unexpected error.',
-      });
-    }
-  }
+  const records: EvidenceRecord[] = [...claimRecords];
 
   for (const inf of inferences) {
     records.push(buildModelInferenceRecord(inf));

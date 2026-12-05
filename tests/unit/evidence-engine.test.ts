@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   buildModelInferenceRecord,
   buildUserReportedRecord,
   evaluateClaimsEvidence,
   mapVerificationOutcomeToRecord,
+  type ClaimVerificationOutcome,
   type ClaimVerifierPort,
 } from '@/domain/evidence-engine';
 import type { ClaimToVerify } from '@/shared/schemas/analysis';
@@ -195,5 +196,145 @@ describe('Claim and evidence engine', () => {
       expect(rec.freshness).toBe('UNKNOWN');
       expect(rec.freshness).not.toBe('CURRENT');
     }
+  });
+
+  it('executes independent claim verifications concurrently and preserves original claim ordering', async () => {
+    const claims: ClaimToVerify[] = [
+      { ...SAMPLE_CLAIM, id: 'c-A', claim: 'Claim A' },
+      { ...SAMPLE_CLAIM, id: 'c-B', claim: 'Claim B' },
+      { ...SAMPLE_CLAIM, id: 'c-C', claim: 'Claim C' },
+    ];
+
+    const resolvers = new Map<string, (val: ClaimVerificationOutcome) => void>();
+    const started: string[] = [];
+
+    const verifier: ClaimVerifierPort = {
+      verifyClaim: (claim) =>
+        new Promise<ClaimVerificationOutcome>((resolve) => {
+          started.push(claim.id);
+          resolvers.set(claim.id, resolve);
+        }),
+    };
+
+    const promise = evaluateClaimsEvidence(claims, [], 'Austin, TX', verifier, NOW);
+
+    // Wait a microtask so all 3 verifyClaim calls are initiated concurrently
+    await Promise.resolve();
+    expect(started).toEqual(['c-A', 'c-B', 'c-C']);
+    expect(resolvers.size).toBe(3);
+
+    // Resolve in reverse order: C, B, A
+    const makeOutcome = (id: string): ClaimVerificationOutcome => ({
+      kind: 'verified',
+      sourceName: `Source-${id}`,
+      sourceUrl: `https://api.weather.gov/alerts/${id}`,
+      coverageScope: 'County',
+      retrievedAtIso: '2026-12-04T23:00:00Z',
+      eventOrPublishedAtIso: '2026-12-04T22:50:00Z',
+      details: `Verified ${id}`,
+      limitationReason: null,
+    });
+
+    resolvers.get('c-C')?.(makeOutcome('c-C'));
+    resolvers.get('c-B')?.(makeOutcome('c-B'));
+    resolvers.get('c-A')?.(makeOutcome('c-A'));
+
+    const records = await promise;
+    expect(records.map((r) => r.claimId)).toEqual(['c-A', 'c-B', 'c-C']);
+    expect(records.map((r) => r.status)).toEqual(['VERIFIED', 'VERIFIED', 'VERIFIED']);
+  });
+
+  it('isolates per-claim errors without rejecting the concurrent batch', async () => {
+    const claims: ClaimToVerify[] = [
+      { ...SAMPLE_CLAIM, id: 'c-A', claim: 'Claim A' },
+      { ...SAMPLE_CLAIM, id: 'c-B', claim: 'Claim B' },
+      { ...SAMPLE_CLAIM, id: 'c-C', claim: 'Claim C' },
+    ];
+
+    const verifier: ClaimVerifierPort = {
+      verifyClaim: async (claim) => {
+        if (claim.id === 'c-B') {
+          throw new Error('Boom');
+        }
+        return {
+          kind: 'verified',
+          sourceName: 'NWS',
+          sourceUrl: 'https://api.weather.gov/alerts/1',
+          coverageScope: 'County',
+          retrievedAtIso: '2026-12-04T23:00:00Z',
+          eventOrPublishedAtIso: '2026-12-04T22:50:00Z',
+          details: 'Verified',
+          limitationReason: null,
+        };
+      },
+    };
+
+    const records = await evaluateClaimsEvidence(claims, [], 'Austin, TX', verifier, NOW);
+    expect(records.map((r) => r.claimId)).toEqual(['c-A', 'c-B', 'c-C']);
+    expect(records.map((r) => r.status)).toEqual(['VERIFIED', 'UNAVAILABLE', 'VERIFIED']);
+  });
+
+  it('returns empty array when claims and inferences are empty', async () => {
+    const records = await evaluateClaimsEvidence([], [], 'Austin, TX', undefined, NOW);
+    expect(records).toEqual([]);
+  });
+
+  it('enforces maxConcurrency = 3 and preserves in-flight deduplication through CompositeClaimVerifier', async () => {
+    const { CompositeClaimVerifier } = await import(
+      '@/infrastructure/verifiers/composite-verifier'
+    );
+
+    let activeFetches = 0;
+    let maxObservedFetches = 0;
+    let totalFetches = 0;
+    const batchBarrier: Array<() => void> = [];
+
+    const fetchMock = vi.fn(async () => {
+      activeFetches += 1;
+      totalFetches += 1;
+      maxObservedFetches = Math.max(maxObservedFetches, activeFetches);
+
+      // Hold the first 3 fetches until all 3 are simultaneously active, then release
+      if (totalFetches <= 3) {
+        await new Promise<void>((resolve) => {
+          batchBarrier.push(resolve);
+          if (batchBarrier.length === 3) {
+            while (batchBarrier.length > 0) {
+              batchBarrier.shift()?.();
+            }
+          }
+        });
+      }
+
+      activeFetches -= 1;
+      return new Response(
+        JSON.stringify({
+          type: 'FeatureCollection',
+          features: [],
+        }),
+        { status: 200 },
+      );
+    });
+
+    const verifier = new CompositeClaimVerifier({
+      fetchImpl: fetchMock as typeof fetch,
+      now: () => NOW.getTime(),
+    });
+
+    const claims: ClaimToVerify[] = [
+      { ...SAMPLE_CLAIM, id: 'c-1', claim: 'Earthquake 1 in Japan', location: 'Japan' },
+      { ...SAMPLE_CLAIM, id: 'c-1-dup', claim: 'Earthquake 1 in Japan', location: 'Japan' },
+      { ...SAMPLE_CLAIM, id: 'c-2', claim: 'Earthquake 2 in Chile', location: 'Chile' },
+      { ...SAMPLE_CLAIM, id: 'c-3', claim: 'Earthquake 3 in Peru', location: 'Peru' },
+      { ...SAMPLE_CLAIM, id: 'c-4', claim: 'Earthquake 4 in Italy', location: 'Italy' },
+      { ...SAMPLE_CLAIM, id: 'c-5', claim: 'Earthquake 5 in Greece', location: 'Greece' },
+    ];
+
+    const records = await evaluateClaimsEvidence(claims, [], null, verifier, NOW);
+    expect(records).toHaveLength(6);
+    expect(maxObservedFetches).toBe(3);
+    expect(maxObservedFetches).toBeLessThanOrEqual(3);
+    // 5 unique claims (c-1 and c-1-dup deduplicated)
+    expect(totalFetches).toBe(5);
   });
 });
